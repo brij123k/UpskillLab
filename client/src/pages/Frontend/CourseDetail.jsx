@@ -1426,8 +1426,8 @@ const PricingSection = ({ course }) => {
                             <div className="w-20 h-1 bg-orange-500 rounded-full" />
                         </div>
 
-                        <div className="flex flex-col sm:flex-row sm:items-baseline gap-4">
-                            <div className="flex items-baseline gap-2">
+                        <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
+                            <div className="flex flex-wrap items-baseline gap-2">
                                 {/* Original price with strikethrough */}
                                 {course.originalPrice && course.discountedPrice && (
                                     <span className="text-gray-500 line-through text-lg">
@@ -1446,7 +1446,7 @@ const PricingSection = ({ course }) => {
                                 </motion.span>
                             </div>
 
-                            <span className="text-gray-500 text-sm">Including tax</span>
+                            <span className="text-gray-500 text-base md:text-lg font-medium whitespace-nowrap">+ GST (18%)</span>
                         </div>
 
                         <motion.div

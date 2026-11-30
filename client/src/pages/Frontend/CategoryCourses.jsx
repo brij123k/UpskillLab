@@ -749,12 +749,15 @@ const CategoryCourses = () => {
                     {course.category.categoryName}
                   </p>
 
-                  <div className="flex items-center justify-end gap-1 mb-4">
+                  <div className="flex flex-wrap items-baseline justify-end gap-x-1.5 gap-y-1 mb-4">
                     <div className="text-sm font-bold line-through text-[#4D2C5E]">
                       ₹{course.originalPrice}
                     </div>
                     <div className="text-md font-bold text-[#4D2C5E]">
                       ₹{course.discountedPrice}
+                    </div>
+                    <div className="text-xs font-medium text-gray-500 whitespace-nowrap">
+                      + GST (18%)
                     </div>
                   </div>
                 </div>

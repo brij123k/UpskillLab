@@ -142,12 +142,13 @@ const CourseCard = ({
           </div>
 
           {/* Price and CTA */}
-          <div className="flex sm:items-center sm:justify-between flex-col sm:flex-row border-t border-gray-100 pt-3">
-            <div className="flex items-baseline">
+          <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2 border-t border-gray-100 pt-3">
+            <div className="flex flex-wrap items-baseline gap-x-1.5 min-w-0">
               {originalPrice && (
-                <span className="text-gray-400 line-through mr-2 text-sm">₹{originalPrice}</span>
+                <span className="text-gray-400 line-through text-sm">₹{originalPrice}</span>
               )}
-              <span className="text-lg font-bold text-[#FF7426]">₹{discountedPrice}</span>
+              <span className="text-base sm:text-lg font-bold text-[#FF7426] whitespace-nowrap">₹{discountedPrice}</span>
+              <span className="text-[11px] sm:text-xs font-medium text-gray-500 whitespace-nowrap">+ GST (18%)</span>
             </div>
 
             <NavLink
@@ -155,9 +156,10 @@ const CourseCard = ({
                 pathname: `/${categorySlug(categoryName)}/course/${courseCode}`,
               }}
               state={{ courseId, courseCode }}
+              className="shrink-0"
             >
               <button
-                className="flex items-center justify-center border-1 rounded-2xl border-[#4D2C5E] px-2 py-1 hover:bg-[#4D2C5E] cursor-pointer text-[#4D2C5E] hover:text-[#fff] transition-colors"
+                className="flex items-center justify-center whitespace-nowrap text-sm sm:text-base border-1 rounded-2xl border-[#4D2C5E] px-2 py-1 hover:bg-[#4D2C5E] cursor-pointer text-[#4D2C5E] hover:text-[#fff] transition-colors"
               >
                 <span className="mr-1 font-normal">View more</span>
                 <FiArrowRight />
