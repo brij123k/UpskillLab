@@ -52,7 +52,8 @@ const QualifyBar = ({ percentage, qualified, qualifyPercentage = 40 }) => (
 import { useNavigate } from 'react-router-dom';
 import { toast } from 'react-toastify';
 import 'react-toastify/dist/ReactToastify.css';
-import { getDataHandlerWithToken } from '../../../config/services';
+import { getDataHandlerWithToken, postDataHandlerWithToken } from '../../../config/services';
+import ApiConfig from '../../../config/apiConfig';
 
 const StudentExamDashboard = () => {
   const [exams, setExams] = useState([]);
@@ -61,27 +62,54 @@ const StudentExamDashboard = () => {
   const [activeTab, setActiveTab] = useState('all');
   const [showResultModal, setShowResultModal] = useState(false);
   const [selectedExam, setSelectedExam] = useState(null);
+  const [reattemptExam, setReattemptExam] = useState(null);
+  const [reattemptReason, setReattemptReason] = useState('');
+  const [submittingReattempt, setSubmittingReattempt] = useState(false);
   const navigate = useNavigate();
 
   // Fetch exams data
-  useEffect(() => {
-    const fetchExams = async () => {
-      try {
-        setIsLoading(true);
-        const response = await getDataHandlerWithToken('getExams');
-        console.log(response)
-        setExams(response || []);
-        setFilteredExams(response || []);
-      } catch (error) {
-        toast.error('Failed to load exams');
-        console.error('Error fetching exams:', error);
-      } finally {
-        setIsLoading(false);
-      }
-    };
+  const fetchExams = async (showLoader = true) => {
+    try {
+      if (showLoader) setIsLoading(true);
+      const response = await getDataHandlerWithToken('getExams');
+      setExams(response || []);
+      setFilteredExams(response || []);
+    } catch (error) {
+      toast.error('Failed to load exams');
+      console.error('Error fetching exams:', error);
+    } finally {
+      if (showLoader) setIsLoading(false);
+    }
+  };
 
+  useEffect(() => {
     fetchExams();
   }, []);
+
+  // Request a re-exam for a missed exam
+  const submitReattemptRequest = async () => {
+    if (!reattemptExam) return;
+    if (!reattemptReason.trim()) {
+      toast.error('Please tell us why you missed the exam');
+      return;
+    }
+    try {
+      setSubmittingReattempt(true);
+      const response = await postDataHandlerWithToken(
+        ApiConfig.requestReattempt(reattemptExam._id),
+        { reason: reattemptReason.trim() },
+        true,
+      );
+      toast.success(response?.message || 'Re-exam request sent');
+      setReattemptExam(null);
+      setReattemptReason('');
+      fetchExams(false);
+    } catch (error) {
+      toast.error(error?.message || 'Failed to send re-exam request');
+    } finally {
+      setSubmittingReattempt(false);
+    }
+  };
 
   // Filter exams based on active tab
   useEffect(() => {
@@ -358,6 +386,14 @@ const StudentExamDashboard = () => {
                           </div>
                         )}
                         
+                        {/* Approved re-exam window */}
+                        {exam.isReattempt && (
+                          <div className="mt-3 bg-indigo-50 border border-indigo-100 text-indigo-700 text-xs py-2 px-3 rounded-lg">
+                            <p className="font-semibold">Re-Exam approved</p>
+                            <p>{formatDate(exam.startAt)} – {formatDate(exam.endAt)}</p>
+                          </div>
+                        )}
+
                         {/* Time until start for upcoming exams */}
                         {exam.status === 'scheduled' && timeUntilStart && (
                           <div className="mt-3 bg-yellow-50 text-yellow-700 text-xs font-medium py-1.5 px-3 rounded-lg">
@@ -471,12 +507,50 @@ const StudentExamDashboard = () => {
 
                           {/* COMPLETED / RESULT PUBLISHED - NOT ATTEMPTED */}
                           {(exam.status === 'completed' || exam.status === 'result_published') && !exam.submitted && (
-                            <button
-                              disabled
-                              className="w-full bg-red-50 text-red-600 py-2 rounded-lg text-xs font-medium cursor-not-allowed"
-                            >
-                              {exam.status === 'result_published' ? 'Results available' : 'Exam completed'} (Missed)
-                            </button>
+                            <div className="space-y-2">
+                              <button
+                                disabled
+                                className="w-full bg-red-50 text-red-600 py-2 rounded-lg text-xs font-medium cursor-not-allowed"
+                              >
+                                {exam.status === 'result_published' ? 'Results available' : 'Exam completed'} (Missed)
+                              </button>
+
+                              {/* Re-exam request pending */}
+                              {exam.reattempt?.status === 'pending' && (
+                                <div className="w-full bg-yellow-50 border border-yellow-100 text-yellow-700 py-2 px-3 rounded-lg text-xs font-medium flex items-center gap-2">
+                                  <FiClock className="h-4 w-4 flex-shrink-0" />
+                                  Re-exam requested — awaiting admin approval
+                                </div>
+                              )}
+
+                              {/* Previous request rejected */}
+                              {exam.reattempt?.status === 'rejected' && (
+                                <p className="text-xs text-gray-500">
+                                  Your last re-exam request was not approved
+                                  {exam.reattempt.adminNote ? `: ${exam.reattempt.adminNote}` : '.'}
+                                </p>
+                              )}
+
+                              {/* Approved window already passed */}
+                              {exam.reattempt?.status === 'approved' && exam.canRequestReattempt && (
+                                <p className="text-xs text-gray-500">Your re-exam window has ended.</p>
+                              )}
+
+                              {exam.canRequestReattempt && (
+                                <motion.button
+                                  whileHover={{ scale: 1.03 }}
+                                  whileTap={{ scale: 0.97 }}
+                                  className="w-full border border-[#4D2C5E] text-[#4D2C5E] py-2 rounded-lg hover:bg-[#4D2C5E] hover:text-white transition-all font-medium text-sm"
+                                  onClick={(e) => {
+                                    e.stopPropagation();
+                                    setReattemptReason('');
+                                    setReattemptExam(exam);
+                                  }}
+                                >
+                                  Request Re-Exam
+                                </motion.button>
+                              )}
+                            </div>
                           )}
                         </div>
                       </div>
@@ -502,6 +576,75 @@ const StudentExamDashboard = () => {
           )}
         </div>
       </div>
+
+      {/* Re-exam Request Modal */}
+      <AnimatePresence>
+        {reattemptExam && (
+          <motion.div
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            className="fixed inset-0 bg-black/50 backdrop-blur-sm flex items-center justify-center z-50 p-4"
+            onClick={() => !submittingReattempt && setReattemptExam(null)}
+          >
+            <motion.div
+              initial={{ scale: 0.95, y: 20 }}
+              animate={{ scale: 1, y: 0 }}
+              exit={{ scale: 0.95, y: 20 }}
+              className="bg-white rounded-2xl shadow-xl w-full max-w-md p-6"
+              onClick={(e) => e.stopPropagation()}
+            >
+              <div className="flex justify-between items-start mb-4">
+                <div>
+                  <h3 className="text-xl font-bold text-[#4D2C5E]">Request Re-Exam</h3>
+                  <p className="text-sm text-gray-500 mt-1">{reattemptExam.title}</p>
+                </div>
+                <button
+                  onClick={() => setReattemptExam(null)}
+                  disabled={submittingReattempt}
+                  className="text-gray-400 hover:text-gray-600"
+                  aria-label="Close"
+                >
+                  <FiX className="h-5 w-5" />
+                </button>
+              </div>
+
+              <label className="block text-sm font-medium text-gray-700 mb-1" htmlFor="reattempt-reason">
+                Why did you miss the exam?
+              </label>
+              <textarea
+                id="reattempt-reason"
+                value={reattemptReason}
+                onChange={(e) => setReattemptReason(e.target.value)}
+                maxLength={1000}
+                rows={4}
+                placeholder="e.g. I joined this batch after the exam was held / I was unwell on the exam day"
+                className="w-full border border-gray-300 rounded-lg p-3 text-sm focus:outline-none focus:ring-2 focus:ring-[#4D2C5E]/40"
+              />
+              <p className="text-xs text-gray-500 mt-2">
+                If the admin approves, you will get a notification with the date and time your re-exam is available.
+              </p>
+
+              <div className="flex flex-col sm:flex-row gap-3 mt-5">
+                <button
+                  onClick={() => setReattemptExam(null)}
+                  disabled={submittingReattempt}
+                  className="px-6 py-2.5 border border-gray-300 text-gray-700 rounded-lg hover:bg-gray-50 transition-all font-medium flex-1"
+                >
+                  Cancel
+                </button>
+                <button
+                  onClick={submitReattemptRequest}
+                  disabled={submittingReattempt}
+                  className="px-6 py-2.5 bg-gradient-to-r from-[#4D2C5E] to-[#3A2152] text-white rounded-lg hover:opacity-90 transition-all font-medium flex-1 disabled:opacity-60"
+                >
+                  {submittingReattempt ? 'Sending...' : 'Send Request'}
+                </button>
+              </div>
+            </motion.div>
+          </motion.div>
+        )}
+      </AnimatePresence>
 
       {/* Result Status Modal */}
       <AnimatePresence>

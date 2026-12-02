@@ -165,6 +165,7 @@ const ApiConfig = {
   getExams:`${url}/exams/my/exams`,
   examCheck: (examId) => `${url}/exams/${examId}/student`,
   startExam: (examId) => `${url}/attempts/start/${examId}`,
+  requestReattempt: (examId) => `${url}/exams/${examId}/reattempt-request`,
   getExamPaper:(examId)=> `${url}/questions/exam/${examId}/student`,
   submitExam: (submissionId) => `${url}/attempts/${submissionId}/submit`,
   monitoringLog:(submissionId)=> `${url}/monitoring-logs/${submissionId}`,
